@@ -42,4 +42,17 @@ Légende : **Tendry** = console Firebase, tests sur téléphone, choix de design
 ## Phase 7 : Mobile
 - [ ] **Tendry + Harena** : générer l'APK (`cap add android`, `cap sync`, Android Studio).
 - [ ] **Tendry** : tester sur un vrai téléphone.
+```bash
 
+npx cap add android
+```
+```bash
+ionic build
+npx cap sync android
+cd android
+.\gradlew.bat assembleDebug
+```
+### installation
+```bash
+C:\Users\Tendry\AppData\Local\Android\Sdk\platform-tools\adb.exe install -r "D:\Cours\S5\Web\app-mobile\android\app\build\outputs\apk\debug\app-debug.apk"
+```

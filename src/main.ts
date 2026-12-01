@@ -1,6 +1,6 @@
 import { IonicVue } from '@ionic/vue';
 import { createApp } from 'vue';
-import { firebaseapp } from './firebase';
+import './firebase'; // initialise Firebase (import à effet de bord, jamais supprimé)
 
 import App from './App.vue';
 import router from './router';
