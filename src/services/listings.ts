@@ -2,7 +2,7 @@ import {collection , getDocs , addDoc, serverTimestamp, getDoc } from "firebase/
 import {db} from "@/firebase"
 import { Listing, ListingDoc , NouvelArticle } from "@/types/vinted";
 
-export async function save(article : NouvelArticle) : Promise<string> {
+export async function saveArticle(article : NouvelArticle) : Promise<string> {
     const ref = await addDoc(collection(db , "listings"), {
         ...article , 
         createdAt : serverTimestamp()

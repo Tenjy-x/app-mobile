@@ -56,3 +56,4 @@ cd android
 ```bash
 C:\Users\Tendry\AppData\Local\Android\Sdk\platform-tools\adb.exe install -r "D:\Cours\S5\Web\app-mobile\android\app\build\outputs\apk\debug\app-debug.apk"
 ```
+

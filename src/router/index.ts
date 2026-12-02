@@ -33,7 +33,7 @@ const routes: RouteRecordRaw[] = [
       { path: '', redirect: '/tabs/accueil' },
       { path: 'accueil', component: () => import('@/views/HomePage.vue') },
       // { path: 'accueil/:id', component: () => import('@/views/ListingDetailPage.vue') },
-      // { path: 'publier', component: () => import('@/views/PublierPage.vue') },
+      { path: 'publier', component: () => import('@/views/PublierPage.vue') },
       // { path: 'profil', component: () => import('@/views/ProfilPage.vue') },
     ],
   },
