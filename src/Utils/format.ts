@@ -1,3 +1,3 @@
 export function formatPrix(prix: number): string {
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(prix);
+  return new Intl.NumberFormat('fr-MG', { style: 'currency', currency: 'MGA' }).format(prix);
 }

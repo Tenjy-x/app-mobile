@@ -4,8 +4,9 @@
       <ion-toolbar>
         <ion-title>Articles</ion-title>
       </ion-toolbar>
+      <p>{{ user?.email ? user.email : "Pas connecte"}}</p>
     </ion-header>
-
+  
     <ion-content :fullscreen="true" class="ion-padding">
       <!-- Chargement -->
       <div v-if="loading" class="centre">
@@ -45,19 +46,24 @@ import {
   onIonViewWillEnter,
 } from '@ionic/vue';
 import { ref } from 'vue';
-import { getAll } from '@/services/listings';
+import { getAll , getListingsExcludingUser} from '@/services/listings';
 import type { Listing } from '@/types/vinted';
 import { formatPrix } from '@/Utils/format';
+import { FirebaseAuthentication , User } from '@capacitor-firebase/authentication';
+
 
 const articles = ref<Listing[]>([]);
 const loading = ref<boolean>(false);
 const error_message = ref<string>('');
+const user = ref<User | null>(null);
 
 async function chargerArticles(): Promise<void> {
   loading.value = true;
   error_message.value = '';
   try {
-    articles.value = await getAll();
+    const result = await FirebaseAuthentication.getCurrentUser();
+    user.value = result.user;
+    articles.value = await getListingsExcludingUser();
   } catch (e: any) {
     error_message.value = e.code ?? e.message ?? 'Erreur inconnue';
   }

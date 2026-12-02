@@ -1,6 +1,8 @@
-import {collection , getDocs , addDoc, serverTimestamp, getDoc } from "firebase/firestore";
+import {collection , getDocs , addDoc, serverTimestamp, getDoc , query , where} from "firebase/firestore";
 import {db} from "@/firebase"
 import { Listing, ListingDoc , NouvelArticle } from "@/types/vinted";
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
+
 
 export async function saveArticle(article : NouvelArticle) : Promise<string> {
     const ref = await addDoc(collection(db , "listings"), {
@@ -21,3 +23,32 @@ export async  function getAll(): Promise<Listing[]> {
     );
     return articles;
 }
+
+export async function getListingsExcludingUser(): Promise<Listing[]> {
+    const currentUser = await FirebaseAuthentication.getCurrentUser();
+    const userId = currentUser.user?.uid;
+
+    if (!userId) {
+        console.warn("Aucun utilisateur connecté, impossible d'exclure ses annonces.");
+        return [];
+    }
+
+    const listingsRef = collection(db, "listings");
+
+    try {
+        const q = query(listingsRef, where("sellerId", "!=", userId));
+        const querySnapshot = await getDocs(q);
+
+        return querySnapshot.docs.map((doc) => {
+            const data = doc.data() as ListingDoc;
+            return {
+                id: doc.id,
+                ...data
+            } as Listing; 
+        });
+    } catch (error) {
+        console.error("Erreur lors de la récupération des annonces:", error);
+        throw error; 
+    }
+}
+

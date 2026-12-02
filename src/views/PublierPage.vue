@@ -14,11 +14,11 @@
 
       <ion-item>
         <ion-label position="floating">Description</ion-label>
-        <ion-textarea v-model="description" rows="3"></ion-textarea>
+        <ion-textarea v-model="description" ></ion-textarea>
       </ion-item>
 
       <ion-item>
-        <ion-label position="floating">Prix (€)</ion-label>
+        <ion-label position="floating">Prix (Ar)</ion-label>
         <ion-input v-model="price" type="number"></ion-input>
       </ion-item>
 
@@ -53,8 +53,7 @@ import { cameraOutline, imagesOutline } from 'ionicons/icons';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { useRouter } from 'vue-router';
 
-// Import de nos services
-import { uploadImage } from '@/services/storage';
+// Import de nos services (pas de Storage : l'image est stockée dans Firestore)
 import { saveArticle } from '@/services/listings';
 import { NouvelArticle } from '@/types/vinted';
 
@@ -73,7 +72,9 @@ const errorMessage = ref<string>('');
 const getPhoto = async (source: CameraSource) => {
   try {
     const image = await Camera.getPhoto({
-      quality: 80,
+      // Image réduite pour tenir dans un document Firestore (limite : 1 Mo)
+      quality: 50,
+      width: 800,
       allowEditing: false,
       resultType: CameraResultType.DataUrl,
       source: source
@@ -101,15 +102,17 @@ const publier = async () => {
     const currentUser = await FirebaseAuthentication.getCurrentUser();
     if (!currentUser.user) throw new Error("Vous devez être connecté.");
 
-    // 2. Uploader l'image et récupérer l'URL
-    const imageUrl = await uploadImage(imageBase64.value);
+    // 2. Vérifier la taille de l'image (Firestore refuse les documents > 1 Mo)
+    if (imageBase64.value.length > 900_000) {
+      throw new Error("L'image est trop lourde, choisissez-en une plus petite.");
+    }
 
-    // 3. Créer l'objet Article
+    // 3. Créer l'objet Article : l'image (data URL base64) est stockée telle quelle
     const nouvelArticle: NouvelArticle = {
       title: title.value,
       description: description.value,
-      price: price.value,
-      imageUrl: imageUrl,
+      price: Number(price.value), // ion-input peut renvoyer une chaîne
+      imageUrl: imageBase64.value,
       sellerId: currentUser.user.uid,
       sellerName: currentUser.user.displayName || currentUser.user.email || 'Utilisateur Anonyme'
     };
@@ -118,7 +121,7 @@ const publier = async () => {
     await saveArticle(nouvelArticle);
 
     // 5. Rediriger
-    router.push('/tabs/menu');
+    router.push('/tabs/accueil');
 
   } catch (error: any) {
     console.error(error);
