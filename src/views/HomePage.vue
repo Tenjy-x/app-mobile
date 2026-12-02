@@ -2,7 +2,10 @@
   <ion-page>
     <ion-header :translucent="true">
       <ion-toolbar>
-        <ion-title>Articles</ion-title>
+        <ion-buttons slot="start">
+          <ion-menu-button></ion-menu-button>
+        </ion-buttons>
+        <ion-title>{{ titre }}</ion-title>
       </ion-toolbar>
       <p>{{ user?.email ? user.email : "Pas connecte"}}</p>
     </ion-header>
@@ -17,13 +20,13 @@
       <p v-else-if="error_message" class="centre erreur">{{ error_message }}</p>
 
       <!-- Liste vide -->
-      <p v-else-if="articles.length === 0" class="centre vide">
-        Aucun article pour le moment.
+      <p v-else-if="articlesFiltres.length === 0" class="centre vide">
+        {{ categorieChoisie === 'toutes' ? 'Aucun article pour le moment.' : 'Aucun article dans cette catégorie.' }}
       </p>
 
-      <!-- Liste des articles -->
+      <!-- Liste des articles (filtrés par catégorie) -->
       <div v-else>
-        <ion-card v-for="article in articles" :key="article.id">
+        <ion-card v-for="article in articlesFiltres" :key="article.id">
           <img v-if="article.imageUrl" :src="article.imageUrl" :alt="article.title" />
           <ion-card-header>
             <ion-card-subtitle>{{ formatPrix(article.price) }}</ion-card-subtitle>
@@ -43,19 +46,40 @@
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonSpinner,
   IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
+  IonButtons, IonMenuButton,
   onIonViewWillEnter,
 } from '@ionic/vue';
-import { ref } from 'vue';
-import { getAll , getListingsExcludingUser} from '@/services/listings';
-import type { Listing } from '@/types/vinted';
+import { ref, computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { getListingsExcludingUser } from '@/services/listings';
+import { getAllCategorie } from '@/services/categorie';
+import type { Categorie, Listing } from '@/types/vinted';
 import { formatPrix } from '@/Utils/format';
 import { FirebaseAuthentication , User } from '@capacitor-firebase/authentication';
 
+const route = useRoute();
 
 const articles = ref<Listing[]>([]);
+const categories = ref<Categorie[]>([]);
 const loading = ref<boolean>(false);
 const error_message = ref<string>('');
 const user = ref<User | null>(null);
+
+
+const categorieChoisie = computed(() => {
+  const id = route.query.categorie;
+  return typeof id === 'string' && id !== '' ? id : 'toutes';
+});
+
+=const articlesFiltres = computed(() =>
+  articles.value.filter((a) =>
+    categorieChoisie.value === 'toutes' || a.categorieId === categorieChoisie.value
+  )
+);
+
+const titre = computed(() =>
+  categories.value.find((c) => c.id === categorieChoisie.value)?.nom ?? 'Articles'
+);
 
 async function chargerArticles(): Promise<void> {
   loading.value = true;
@@ -64,6 +88,8 @@ async function chargerArticles(): Promise<void> {
     const result = await FirebaseAuthentication.getCurrentUser();
     user.value = result.user;
     articles.value = await getListingsExcludingUser();
+    // Pour le titre ; une erreur ici ne doit pas bloquer l'affichage des articles
+    categories.value = await getAllCategorie().catch(() => []);
   } catch (e: any) {
     error_message.value = e.code ?? e.message ?? 'Erreur inconnue';
   }

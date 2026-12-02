@@ -22,6 +22,14 @@
         <ion-input v-model="price" type="number"></ion-input>
       </ion-item>
 
+      <ion-item>
+        <ion-select v-model="categorieId" label="Catégorie" label-placement="floating" placeholder="Choisir">
+          <ion-select-option v-for="categorie in categories" :key="categorie.id" :value="categorie.id">
+            {{ categorie.nom }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
       <!-- Boutons pour choisir l'image -->
       <div style="display: flex; gap: 10px; margin-top: 20px;">
         <ion-button expand="block" fill="outline" @click="prendrePhoto" style="flex: 1;">
@@ -47,15 +55,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonIcon } from '@ionic/vue';
+import { ref, onMounted } from 'vue';
+import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonItem, IonLabel, IonInput, IonTextarea, IonButton, IonIcon, IonSelect, IonSelectOption } from '@ionic/vue';
 import { cameraOutline, imagesOutline } from 'ionicons/icons';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { useRouter } from 'vue-router';
 
 // Import de nos services (pas de Storage : l'image est stockée dans Firestore)
 import { saveArticle } from '@/services/listings';
-import { NouvelArticle } from '@/types/vinted';
+import { getAllCategorie } from '@/services/categorie';
+import type { Categorie, NouvelArticle } from '@/types/vinted';
 
 // Import de l'authentification pour récupérer l'ID du vendeur
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
@@ -68,6 +77,16 @@ const price = ref<number | null>(null);
 const imageBase64 = ref<string>('');
 const loading = ref<boolean>(false);
 const errorMessage = ref<string>('');
+const categories = ref<Categorie[]>([]);
+const categorieId = ref<string | null>(null);
+
+onMounted(async () => {
+  try {
+    categories.value = await getAllCategorie();
+  } catch (e: any) {
+    errorMessage.value = e.code ?? e.message ?? 'Impossible de charger les catégories.';
+  }
+});
 
 const getPhoto = async (source: CameraSource) => {
   try {
@@ -89,8 +108,8 @@ const prendrePhoto = () => getPhoto(CameraSource.Camera);
 const choisirGalerie = () => getPhoto(CameraSource.Photos);
 
 const publier = async () => {
-  if (!imageBase64.value || !title.value || !price.value) {
-    errorMessage.value = "Veuillez remplir tous les champs et choisir une image.";
+  if (!imageBase64.value || !title.value || !price.value || !categorieId.value) {
+    errorMessage.value = "Veuillez remplir tous les champs, choisir une catégorie et une image.";
     return;
   }
 
@@ -114,7 +133,8 @@ const publier = async () => {
       price: Number(price.value), // ion-input peut renvoyer une chaîne
       imageUrl: imageBase64.value,
       sellerId: currentUser.user.uid,
-      sellerName: currentUser.user.displayName || currentUser.user.email || 'Utilisateur Anonyme'
+      sellerName: currentUser.user.displayName || currentUser.user.email || 'Utilisateur Anonyme',
+      categorieId: categorieId.value,
     };
 
     // 4. Sauvegarder dans Firestore

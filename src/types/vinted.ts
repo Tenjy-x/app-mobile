@@ -26,7 +26,8 @@ export interface ListingDoc {
   price: number;        
   imageUrl: string;     
   sellerId: string;   
-  sellerName: string;  
+  sellerName: string;
+  categorieId: string;  // id du document dans la collection "categories"
   createdAt: Timestamp;
 }
 
@@ -34,11 +35,17 @@ export interface Listing extends ListingDoc {
   id: string;
 }
 
+export interface Categorie {
+  id: string; 
+  nom: string;
+}
+
 export interface NewListingForm {
   title: string;
   description: string;
   price: number | null; // null tant que le champ est vide
   photo: Blob | null;   // photo choisie, avant upload dans Storage
+  categorieId: string | null; // null tant qu'aucune catégorie n'est choisie
 }
 
 /** Réponse générique des services : soit des données, soit un code d'erreur */
@@ -54,4 +61,5 @@ export interface NouvelArticle {
   imageUrl: string;
   sellerId: string;
   sellerName: string;
+  categorieId: string;
 }
