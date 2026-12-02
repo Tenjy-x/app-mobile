@@ -19,8 +19,12 @@
 
       <!-- Champ supplémentaire uniquement pour l'inscription (optionnel mais recommandé) -->
       <ion-item v-if="isRegisterMode">
+        <ion-label position="floating">Pseudo</ion-label>
+        <ion-input v-model="pseudo" type="text"></ion-input>
         <ion-label position="floating">Confirmer le mot de passe</ion-label>
         <ion-input v-model="confirm_mot_de_passe" type="password"></ion-input>
+        <ion-label position="floating">Lien Facebook (facultatif)</ion-label>
+        <ion-input v-model="facebookUrl" type="url" placeholder="https://facebook.com/..."></ion-input>
       </ion-item>
 
       <p v-if="error_message" style="color:red ;">{{ error_message }}</p>
@@ -48,6 +52,8 @@
   import { useRouter } from 'vue-router';
   
   const email = ref<string>('');
+  const pseudo = ref<string>('');
+  const facebookUrl = ref<string>('');
   const mot_de_passe = ref<string>('');
   const confirm_mot_de_passe = ref<string>('');
   
@@ -56,14 +62,27 @@
   const isRegisterMode = ref<boolean>(false);
   
   const router = useRouter();
-
+  
   // Bascule entre Connexion et Inscription
+  
+  const isValidFacebookUrl = (url: string): boolean => {
+    try {
+      const parsed = new URL(url.trim());
+      return /(^|\.)facebook\.com$/i.test(parsed.hostname);
+    } catch {
+      return false;
+    }
+  }
+
   const toggleMode = () => {
     isRegisterMode.value = !isRegisterMode.value;
     error_message.value = '';
     mot_de_passe.value = '';
     confirm_mot_de_passe.value = '';
+    pseudo.value = '';
+    facebookUrl.value = '';
   };
+
 
   // Fonction principale appelée par le bouton
   const handleSubmit = async () : Promise<void> => {
@@ -72,6 +91,12 @@
     
     // Vérification basique avant l'inscription
     if (isRegisterMode.value) {
+      if (!pseudo.value.trim()) {
+        error_message.value = "Le pseudo est obligatoire.";
+        loading.value = false;
+        return;
+      }
+
       if (mot_de_passe.value !== confirm_mot_de_passe.value) {
         error_message.value = "Les mots de passe ne correspondent pas.";
         loading.value = false;
@@ -82,11 +107,17 @@
         loading.value = false;
         return;
       }
+
+      if (facebookUrl.value.trim() && !isValidFacebookUrl(facebookUrl.value)) {
+        error_message.value = "Le lien facebook n'est pas valide.";
+        loading.value = false;
+        return;
+      }
     }
 
     // Appel au service (login ou register selon le mode)
     const { user, error } = isRegisterMode.value 
-      ? await authService.register(email.value, mot_de_passe.value)
+      ? await authService.register(email.value, mot_de_passe.value,pseudo.value.trim(), facebookUrl.value,)
       : await authService.login(email.value, mot_de_passe.value);
 
     if (error) {
