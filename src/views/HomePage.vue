@@ -71,7 +71,7 @@ const categorieChoisie = computed(() => {
   return typeof id === 'string' && id !== '' ? id : 'toutes';
 });
 
-=const articlesFiltres = computed(() =>
+const articlesFiltres = computed(() =>
   articles.value.filter((a) =>
     categorieChoisie.value === 'toutes' || a.categorieId === categorieChoisie.value
   )
@@ -88,7 +88,6 @@ async function chargerArticles(): Promise<void> {
     const result = await FirebaseAuthentication.getCurrentUser();
     user.value = result.user;
     articles.value = await getListingsExcludingUser();
-    // Pour le titre ; une erreur ici ne doit pas bloquer l'affichage des articles
     categories.value = await getAllCategorie().catch(() => []);
   } catch (e: any) {
     error_message.value = e.code ?? e.message ?? 'Erreur inconnue';
