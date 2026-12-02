@@ -9,6 +9,7 @@ export interface UserProfile {
   uid: string;          // = UID Firebase Authentication
   email: string;
   pseudo: string;
+  facebookUrl? : string | null;
   createdAt: Timestamp;
 }
 
@@ -17,6 +18,7 @@ export interface RegisterForm {
   password: string;
   confirmPassword: string;
   pseudo: string;
+  facebookUrl?: string | null;
 }
 
 
