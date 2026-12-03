@@ -21,7 +21,7 @@ export function useFavorites() {
         return favoriteIds.value.has(id);
     }
 
-    async function toggle(article: Pick<Listing, 'id' | 'title' | 'price' | 'imageUrl' | 'sellerName'>): Promise<void>{
+    async function toggle(article: Pick<Listing, 'id' | 'title' | 'price' | 'imageUrl' | 'sellerName' | 'sellerId'>): Promise<void>{
         const was = isFavorite(article.id);
         await toggleFavorite(article,was);
         const next =  new Set(favoriteIds.value);
