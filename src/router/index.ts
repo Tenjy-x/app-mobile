@@ -35,6 +35,9 @@ const routes: RouteRecordRaw[] = [
       // { path: 'accueil/:id', component: () => import('@/views/ListingDetailPage.vue') },
       { path: 'publier', component: () => import('@/views/PublierPage.vue') },
       { path: 'profil', component: () => import('@/views/ProfilPage.vue') },
+      { path: 'favoris', component: () => import('@/views/FavoritesPage.vue') },
+      { path: 'vendeur/:sellerId', component: () => import('@/views/VendeurProfilePage.vue') },
+
     ],
   },
 ];

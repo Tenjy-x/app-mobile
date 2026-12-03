@@ -1,4 +1,5 @@
-import type { Timestamp } from 'firebase/firestore';
+import { Timestamp } from 'firebase/firestore';
+import { title } from 'process';
 
 /* ------------------------------------------------------------------ */
 /* Utilisateurs (Phase 1)                                              */
@@ -33,7 +34,20 @@ export interface ListingDoc {
   createdAt: Timestamp;
 }
 
+export interface FavoriteDoc {
+  listingId: string;
+  createdAt: Timestamp;
+  titre?: string;
+  prix?: number;
+  imageUrl?: string;
+  vendeurNom? : string;
+}
+
 export interface Listing extends ListingDoc {
+  id: string;
+}
+
+export interface Favorite extends FavoriteDoc{
   id: string;
 }
 
@@ -65,3 +79,4 @@ export interface NouvelArticle {
   sellerName: string;
   categorieId: string;
 }
+
