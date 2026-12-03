@@ -1,9 +1,7 @@
 import{collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc} from "firebase/firestore";
 import { db } from "@/firebase";
-import { Favorite, FavoriteDoc, Listing } from "@/types/vinted";
+import { FavoriteItem, FavoriteDoc, Listing } from "@/types/vinted";
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
-import { get } from "http";
-import { sync } from "ionicons/icons";
 
 async function requiredUid() : Promise<string>{
     const { user } = await FirebaseAuthentication.getCurrentUser();
@@ -32,14 +30,15 @@ export async function getMyFavorites(): Promise<FavoriteItem[]>{
     }));
 }
 
-export async function addFavorite(listing: Pick<Listing, 'id' | 'title' | 'price' | 'imageUrl'| 'sellerName'>): Promise<void>{
+export async function addFavorite(listing: Pick<Listing, 'id' | 'title' | 'price' | 'imageUrl'| 'sellerName' | 'sellerId'>): Promise<void>{
     const uid = await requiredUid();
     await setDoc(doc(db, 'users', uid, 'favorites', listing.id), {
         listingId: listing.id,
-        titre: listing.title,
-        prix: listing.price,
+        title: listing.title,
+        price: listing.price,
         imageUrl: listing.imageUrl,
-        vendeurNom: listing.sellerName,
+        sellerName: listing.sellerName,
+        sellerId: listing.sellerId,
         createdAt: serverTimestamp(),
     } satisfies Omit<FavoriteDoc, 'createdAt'> & { createdAt: unknown});
 }
@@ -49,7 +48,7 @@ export async function removeFavorite(listingId: string): Promise<void>{
     await deleteDoc(doc(db, 'users', uid, 'favorites', listingId));
 }
 
-export async function toggleFavorite(listing: Pick<Listing, 'id' | 'title' | 'price' | 'imageUrl' | 'sellerName'>, isFav: boolean): Promise<void>{
+export async function toggleFavorite(listing: Pick<Listing, 'id' | 'title' | 'price' | 'imageUrl' | 'sellerName'| 'sellerId'>, isFav: boolean): Promise<void>{
     if (isFav) {
         await removeFavorite(listing.id);
     }else{

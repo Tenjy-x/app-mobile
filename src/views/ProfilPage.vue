@@ -1,155 +1,412 @@
 <template>
-    <ion-page>
-        <ion-header>
-            <ion-toolbar>
-                <ion-title>Profil</ion-title>
-            </ion-toolbar>
-        </ion-header>
-        <ion-content class="ion-padding">
-            <div v-if="loading" class="ion-text-center">
-                <ion-spinner></ion-spinner>
-            </div>
-            <template v-else>
-                <ion-list>
-            <ion-item>
-                <ion-label>
-                    <h2>Pseudo</h2>
-                    <p>{{ pseudo || 'Non renseigne' }}</p>
-                </ion-label>
-            </ion-item>
+  <ion-page>
+    <ion-header>
+      <ion-toolbar>
+        <ion-title>Profil</ion-title>
+      </ion-toolbar>
+    </ion-header>
 
-            <ion-item>
-                <ion-label>
-                    <h2>Email</h2>
-                    <p>{{ email || 'Non renseigne' }}</p>
-                </ion-label>
-            </ion-item>
-            
-            <ion-item v-if="facebookUrl">
-                <ion-label>
-                    <h2>Facebook</h2>
-                    <a :href="facebookUrl" target="_blank" rel="noopener noreferrer">{{ facebookUrl }}</a>
-                </ion-label>
-                <ion-button slot="end" fill="clear" @click="editerProfil = true; newFacebookUrl =  facebookUrl">Modifier</ion-button>
-            </ion-item>
+    <ion-content class="ion-padding">
+      <div v-if="loading" class="ion-text-center">
+        <ion-spinner></ion-spinner>
+      </div>
 
-            <ion-item v-else-if="!facebookUrl && !editerProfil">
-                <ion-label>
-                    <h2>Facebook</h2>
-                    <p>Aucun lien Facebook</p>
-                </ion-label>
-                <ion-label slot="end" fill="outline" @click="editerProfil = true; newFacebookUrl = ''">Ajouter</ion-label>
-            </ion-item>
+      <template v-else>
+        <p v-if="errorMessage" class="erreur">{{ errorMessage }}</p>
 
-            <ion-item v-if="editerProfil">
-                <ion-label position="floating">Lien Facebook</ion-label>
-                <ion-input v-model="newFacebookUrl" type="url" placeholder="https://facebook.com/..."></ion-input>
-            </ion-item>
-            <p v-if="saveError" style="color:red">{{ saveError }}</p>
-            <div v-if="editerProfil" class="ion-padding">
-                <ion-button expand="block" :disabled="saveLoading" @click="saveFacebokUrl">Enregister</ion-button>
-                <ion-button expand="block" fill="clear" @click="editerProfil = false; saveError = ''">Annuler</ion-button>
-            </div>
+        <ion-list>
+          <ion-item>
+            <ion-label>
+              <h2>Pseudo</h2>
+              <p v-if="!editing">{{ pseudo || 'Non renseigne' }}</p>
+            </ion-label>
+            <ion-input
+              v-if="editing"
+              v-model="nouveauPseudo"
+              label-placement="floating"
+              type="text"
+              placeholder="Votre pseudo"
+            ></ion-input>
+          </ion-item>
+
+          <ion-item>
+            <ion-label>
+              <h2>Email</h2>
+              <p>{{ email || 'Non renseigne' }}</p>
+            </ion-label>
+          </ion-item>
         </ion-list>
-        <ion-button expand="block" fill="outline" class="ion-margin-top" @click="router.push('/tabs/favoris')">
+
+        <h2 class="section-title">Contacts</h2>
+
+        <p v-if="contacts.length === 0 && !editing" class="vide">
+          Aucun contact ajoute.
+        </p>
+
+        <ion-list>
+          <ion-item v-for="contact in contacts" :key="contact.id">
+            <ion-label>
+              <h3>{{ contact.label }}</h3>
+              <a
+                v-if="contact.type === 'phone'"
+                :href="contactHref(contact)"
+                class="lien-contact"
+              >
+                {{ contact.value }}
+              </a>
+              <a
+                v-else
+                :href="contactHref(contact)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="lien-contact"
+              >
+                {{ contact.value }}
+              </a>
+            </ion-label>
+
+            <ion-button
+              v-if="editing"
+              slot="end"
+              fill="clear"
+              color="danger"
+              size="small"
+              @click="supprimerContact(contact.id)"
+            >
+              Supprimer
+            </ion-button>
+          </ion-item>
+        </ion-list>
+
+        <div v-if="editing" class="contact-form">
+          <ion-item>
+            <ion-select v-model="contactType" label="Type" label-placement="floating">
+              <ion-select-option value="facebook">Facebook</ion-select-option>
+              <ion-select-option value="instagram">Instagram</ion-select-option>
+              <ion-select-option value="phone">Telephone</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          <ion-item>
+            <ion-label position="floating">Libelle facultatif</ion-label>
+            <ion-input v-model="contactLabel" label-placement="floating" type="text" placeholder="Ex: Facebook, Instagram..."></ion-input>
+          </ion-item>
+
+          <ion-item>
+            <ion-label position="floating">{{ labelForType(contactType) }}</ion-label>
+            <ion-input
+              v-model="contactValue"
+              label-placement="floating"
+              :type="contactType === 'phone' ? 'tel' : 'url'"
+              :placeholder="placeholderForType(contactType)"
+            ></ion-input>
+          </ion-item>
+
+          <div class="form-actions">
+              <ion-button expand="block" fill="outline" @click="ajouterContact">
+                Ajouter ce contact
+              </ion-button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <ion-button v-if="!editing" expand="block" @click="commencerEdition">
+            Modifier mon profil
+          </ion-button>
+
+          <template v-else>
+            <ion-button expand="block" :disabled="saving" @click="enregistrerProfil">
+              {{ saving ? 'Enregistrement...' : 'Enregistrer' }}
+            </ion-button>
+            <ion-button expand="block" fill="clear" @click="annulerEdition">
+              Annuler
+            </ion-button>
+          </template>
+
+          <ion-button expand="block" fill="outline" @click="voirFavoris">
             Mes favoris
-        </ion-button>
-                <ion-button expand="block" color="danger" @click="handleLogout">
-                Se deconnecter
-                </ion-button>
-            </template>
-        </ion-content>
-    </ion-page>
+          </ion-button>
+
+          <ion-button expand="block" color="danger" @click="handleLogout">
+            Se deconnecter
+          </ion-button>
+        </div>
+      </template>
+    </ion-content>
+  </ion-page>
 </template>
+
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonButton, IonSpinner, IonInput,} from '@ionic/vue';
+import {
+  IonPage,
+  IonHeader,
+  IonToolbar,
+  IonTitle,
+  IonContent,
+  IonList,
+  IonItem,
+  IonLabel,
+  IonButton,
+  IonSpinner,
+  IonInput,
+  IonSelect,
+  IonSelectOption,
+} from '@ionic/vue';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { db } from '@/firebase';
 import { authService } from '@/services/auth';
-import type { UserProfile } from '@/types/vinted';
-
+import { getUserProfile, legacyFacebookContact, updateUserProfile } from '@/services/users';
+import type { ContactType, UserContact } from '@/types/vinted';
 
 const router = useRouter();
-const loading = ref(true);
-const pseudo = ref<string>('');
-const email = ref<string>('');
-const facebookUrl = ref('');
-const editerProfil = ref(false);
-const newFacebookUrl = ref('');
-const saveLoading = ref(false);
-const saveError = ref('');
 
-const isValidFacebookUrl = (url: string): URL | null => {
-    try {
-      const parsed = new URL(url.trim());
-      if (!/(^|\.)facebook\.com$/i.test(parsed.hostname)) {
-        return null;
-      }
-      return parsed;
-    } catch {
-      return null;
-    }
+const loading = ref(true);
+const saving = ref(false);
+const errorMessage = ref('');
+
+const pseudo = ref('');
+const email = ref('');
+const editing = ref(false);
+const nouveauPseudo = ref('');
+const contacts = ref<UserContact[]>([]);
+const contactsBackup = ref<UserContact[]>([]);
+
+const contactType = ref<ContactType>('facebook');
+const contactLabel = ref('');
+const contactValue = ref('');
+
+const typeLabels: Record<ContactType, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  phone: 'Telephone',
+};
+
+function labelForType(type: ContactType): string {
+  return typeLabels[type];
 }
 
-const saveFacebokUrl = async (): Promise<void> => {
-    saveError.value = '';
-    const url = newFacebookUrl.value.trim();
-    if (!url) {
-        saveError.value = "Le lien est vide.";
-        return;
+function placeholderForType(type: ContactType): string {
+  if (type === 'facebook') return 'https://facebook.com/...';
+  if (type === 'instagram') return 'https://instagram.com/...';
+  if (type === 'phone') return '+261...';
+  return 'https://...';
+}
+
+function messageErreur(e: any, fallback: string): string {
+  return e?.code ?? e?.message ?? fallback;
+}
+
+function makeId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function normalizeContactValue(type: ContactType, raw: string): string | null {
+  const value = raw.trim();
+
+  if (!value) {
+    return null;
+  }
+
+  if (type === 'phone') {
+    const phone = value.replace(/[\s().-]/g, '');
+    return /^\+?[0-9]{7,15}$/.test(phone) ? phone : null;
+  }
+
+  try {
+    const url = new URL(value.includes('://') ? value : `https://${value}`);
+
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return null;
     }
-    if (!isValidFacebookUrl(url)) {
-        saveError.value = "Le lien Facebook n'est pas valide.";
-        return;
+
+    if (type === 'facebook' && !/(^|\.)facebook\.com$/i.test(url.hostname)) {
+      return null;
     }
-    saveLoading.value = true;
-    try {
-        const { user } = await FirebaseAuthentication.getCurrentUser();
-        if (!user) {
-            throw new Error("Utilisateur non authentifié.");
-        }
-        await updateDoc(doc(db, 'users', user.uid), {facebookUrl: url});
-        facebookUrl.value = url;
-        editerProfil.value = false;
-    } catch (e) {
-        console.error(e);
-        saveError.value = "Impossible d'enregistrer le lien.";
-    } finally {
-        saveLoading.value = false;
+
+    if (type === 'instagram' && !/(^|\.)instagram\.com$/i.test(url.hostname)) {
+      return null;
     }
+
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function contactHref(contact: UserContact): string {
+  return contact.type === 'phone' ? `tel:${contact.value}` : contact.value;
+}
+
+function commencerEdition(): void {
+  errorMessage.value = '';
+  nouveauPseudo.value = pseudo.value;
+  contactsBackup.value = contacts.value.map((contact) => ({ ...contact }));
+  editing.value = true;
+}
+
+function annulerEdition(): void {
+  errorMessage.value = '';
+  contactLabel.value = '';
+  contactValue.value = '';
+  contactType.value = 'facebook';
+  contacts.value = contactsBackup.value.map((contact) => ({ ...contact }));
+  editing.value = false;
+}
+
+function ajouterContact(): void {
+  errorMessage.value = '';
+
+  const value = normalizeContactValue(contactType.value, contactValue.value);
+
+  if (!value) {
+    errorMessage.value = 'Ce contact n’est pas valide.';
+    return;
+  }
+
+  contacts.value.push({
+    id: makeId(),
+    type: contactType.value,
+    label: contactLabel.value.trim() || labelForType(contactType.value),
+    value,
+  });
+
+  contactLabel.value = '';
+  contactValue.value = '';
+}
+
+function supprimerContact(id: string): void {
+  contacts.value = contacts.value.filter((contact) => contact.id !== id);
+}
+
+async function enregistrerProfil(): Promise<void> {
+  errorMessage.value = '';
+
+  if (!nouveauPseudo.value.trim()) {
+    errorMessage.value = 'Le pseudo est obligatoire.';
+    return;
+  }
+
+  saving.value = true;
+
+  try {
+    const { user } = await FirebaseAuthentication.getCurrentUser();
+
+    if (!user) {
+      throw new Error('Utilisateur non authentifie.');
+    }
+
+    await updateUserProfile(user.uid, {
+      pseudo: nouveauPseudo.value.trim(),
+      contacts: contacts.value,
+    });
+
+    pseudo.value = nouveauPseudo.value.trim();
+    contactsBackup.value = contacts.value.map((contact) => ({ ...contact }));
+    editing.value = false;
+  } catch (e: any) {
+    errorMessage.value = messageErreur(e, 'Impossible d’enregistrer le profil.');
+  } finally {
+    saving.value = false;
+  }
+}
+
+function voirFavoris(): void {
+  router.push('/tabs/favoris');
+}
+
+async function handleLogout(): Promise<void> {
+  await authService.logout();
+  router.replace('/auth');
 }
 
 onMounted(async () => {
-    try {
-        const { user } = await FirebaseAuthentication.getCurrentUser();
-        if (!user) {
-            return;
-        }
-        email.value = user?.email ?? '';
-        const snap = await getDoc(doc(db, 'users', user?.uid ?? ''));
-        if (snap.exists()) {
-            const data = snap.data() as UserProfile;
-            pseudo.value = data.pseudo ?? '';
-            facebookUrl.value = data.facebookUrl ?? '';
-        }
-        else{
-            pseudo.value = user?.displayName ?? '';
-            facebookUrl.value = '';
-        }
-    } catch (error) {
-        console.error('Error fetching user data:', error);
-    } finally{
-        loading.value = false;
+  loading.value = true;
+  errorMessage.value = '';
+
+  try {
+    const { user } = await FirebaseAuthentication.getCurrentUser();
+
+    if (!user) {
+      router.replace('/auth');
+      return;
     }
+
+    email.value = user.email ?? '';
+
+    const profile = await getUserProfile(user.uid).catch(() => null);
+
+    pseudo.value = profile?.pseudo || user.displayName || '';
+    nouveauPseudo.value = pseudo.value;
+    contacts.value = legacyFacebookContact(profile);
+    contactsBackup.value = contacts.value.map((contact) => ({ ...contact }));
+  } catch (e: any) {
+    errorMessage.value = messageErreur(e, 'Impossible de charger le profil.');
+  } finally {
+    loading.value = false;
+  }
 });
-
-
-
-const handleLogout = async (): Promise<void> =>{
-    await authService.logout();
-    router.replace('/auth');
-}
 </script>
+
+<style scoped>
+.erreur {
+  color: var(--ion-color-danger);
+  margin-bottom: 12px;
+}
+
+.vide {
+  color: var(--ion-color-medium);
+  font-size: 14px;
+}
+
+.section-title {
+  margin: 20px 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.contact-form {
+  margin-top: 16px;
+}
+
+.actions {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lien-contact {
+  word-break: break-all;
+}
+
+.contact-form {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--ion-color-step-50, #ffffff);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+}
+
+.contact-form ion-item {
+  --background: transparent;
+  --padding-start: 4px;
+  --padding-end: 4px;
+  --inner-padding-end: 0;
+  margin-bottom: 8px;
+}
+
+.form-actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+.form-actions ion-button {
+  margin: 0;
+  flex: 1;
+}
+</style>

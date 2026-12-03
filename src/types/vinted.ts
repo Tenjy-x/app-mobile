@@ -6,10 +6,20 @@ import { title } from 'process';
 /* ------------------------------------------------------------------ */
 
 /** Profil public d'un utilisateur, stocké dans Firestore : users/{uid} */
+export type ContactType = 'facebook' | 'instagram' | 'phone';
+
+export interface UserContact{
+  id: string;
+  type: ContactType;
+  label : string;
+  value: string;
+}
+
 export interface UserProfile {
   uid: string;          // = UID Firebase Authentication
   email: string;
   pseudo: string;
+  contacts?: UserContact[];
   facebookUrl? : string | null;
   createdAt: Timestamp;
 }
@@ -37,17 +47,18 @@ export interface ListingDoc {
 export interface FavoriteDoc {
   listingId: string;
   createdAt: Timestamp;
-  titre?: string;
-  prix?: number;
-  imageUrl?: string;
-  vendeurNom? : string;
+  title: string;
+  price: number;
+  imageUrl: string;
+  sellerName : string;
+  sellerId: string
 }
 
 export interface Listing extends ListingDoc {
   id: string;
 }
 
-export interface Favorite extends FavoriteDoc{
+export interface FavoriteItem extends FavoriteDoc{
   id: string;
 }
 

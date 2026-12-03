@@ -21,7 +21,7 @@
       </p>
 
       <div v-else>
-        <ion-card v-for="fav in favorites" :key="fav.id">
+        <ion-card v-for="fav in favorites" :key="fav.id" button :router-link="`/tabs/accueil/${fav.id}`">
           <img v-if="fav.imageUrl" :src="fav.imageUrl" :alt="fav.title || 'Article'" />
           <ion-card-header>
             <ion-card-subtitle v-if="fav.price != null">{{ formatPrix(fav.price) }}</ion-card-subtitle>
@@ -29,6 +29,7 @@
           </ion-card-header>
           <ion-card-content>
             <p class="vendeur">Vendu par {{ fav.sellerName || '—' }}</p>
+            <!-- <ion-button v-if="fav.sellerId" fill="clear" size="small" @click.stop="goToSeller(fav.sellerId)">Voir le vendeur</ion-button> -->
             <ion-button fill="clear" color="danger" size="small" @click="removeFav(fav.id)">
               <ion-icon slot="start" :icon="heartDislikeOutline"></ion-icon>
               Retirer
@@ -62,13 +63,26 @@ import {
 import { heartDislikeOutline } from 'ionicons/icons';
 import { getMyFavorites, removeFavorite } from '@/services/favorites';
 import { formatPrix } from '@/Utils/format';
+import { useRouter } from 'vue-router';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import type { FavoriteItem } from '@/types/vinted';
 
 const loading = ref(true);
 const errorMessage = ref('');
 const favorites = ref<FavoriteItem[]>([]);
+const router = useRouter();
+const currentUid = ref<string | null>(null);
+
+function goToSeller(sellerId: string): void {
+  if (!sellerId) {
+    return;
+  }
+  router.push(currentUid.value === sellerId ? '/tabs/profil' : `/tabs/profil/${sellerId}`);
+}
 
 async function load(): Promise<void> {
+  const { user } = await FirebaseAuthentication.getCurrentUser();
+  currentUid.value = user?.uid ?? null;
   loading.value = true;
   errorMessage.value = '';
   try {
