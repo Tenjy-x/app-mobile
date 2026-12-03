@@ -1,4 +1,4 @@
-import {collection , getDocs , addDoc, serverTimestamp, getDoc , query , where, doc} from "firebase/firestore";
+import {collection , getDocs , addDoc, serverTimestamp, getDoc , query , where, doc, deleteDoc} from "firebase/firestore";
 import {db} from "@/firebase"
 import { Listing, ListingDoc , NouvelArticle } from "@/types/vinted";
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
@@ -78,4 +78,8 @@ export async function getMyListings(): Promise<Listing[]> {
     }));
     // Tri côté client : un orderBy avec where demanderait un index Firestore
     return articles.sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
+}
+
+export async function deleteListing(id: string): Promise<void> {
+    await deleteDoc(doc(db, "listings", id));
 }

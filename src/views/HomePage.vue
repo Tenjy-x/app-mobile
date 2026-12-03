@@ -67,6 +67,16 @@
                 :color="favoriteIds.has(article.id) ? 'danger' : 'medium'"
               />
             </ion-button>
+            <!-- Mes ventes : bouton supprimer à la place du ♥ -->
+            <ion-button
+              v-else
+              fill="clear"
+              class="btn-fav"
+              aria-label="Supprimer l'article"
+              @click.stop.prevent="supprimer(article)"
+            >
+              <ion-icon slot="icon-only" :icon="trashOutline" color="danger" />
+            </ion-button>
           </div>
           <div class="infos">
             <div class="prix">{{ formatPrix(article.price) }}</div>
@@ -86,12 +96,12 @@ import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonMenuButton,
   IonSearchbar, IonSegment, IonSegmentButton, IonLabel, IonRefresher, IonRefresherContent,
   IonSpinner, IonText, IonButton, IonCard, IonIcon,
-  onIonViewWillEnter, type RefresherCustomEvent,
+  onIonViewWillEnter, alertController, type RefresherCustomEvent,
 } from '@ionic/vue';
-import { heart, heartOutline } from 'ionicons/icons';
+import { heart, heartOutline, trashOutline } from 'ionicons/icons';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 
-import { getListingsExcludingUser, getMyListings } from '@/services/listings';
+import { getListingsExcludingUser, getMyListings, deleteListing } from '@/services/listings';
 import { getAllCategorie } from '@/services/categorie';
 import { getUserProfile } from '@/services/users';
 import { useFavorites } from '@/composable/useFavorites';
@@ -139,6 +149,28 @@ async function charger() {
     erreur.value = e.code ?? e.message ?? 'Impossible de charger les articles.';
   } finally {
     chargement.value = false;
+  }
+}
+
+// Supprime un de mes articles, après confirmation
+async function supprimer(article: Listing) {
+  const alerte = await alertController.create({
+    header: 'Supprimer cet article ?',
+    message: `« ${article.title} » sera supprimé définitivement.`,
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Supprimer', role: 'destructive' },
+    ],
+  });
+  await alerte.present();
+  const { role } = await alerte.onDidDismiss();
+  if (role !== 'destructive') return;
+
+  try {
+    await deleteListing(article.id);
+    articles.value = articles.value.filter((a) => a.id !== article.id);
+  } catch (e: any) {
+    erreur.value = e.code ?? e.message ?? "Impossible de supprimer l'article.";
   }
 }
 
