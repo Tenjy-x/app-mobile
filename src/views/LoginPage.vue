@@ -1,51 +1,55 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>{{ isRegisterMode ? 'Inscription' : 'Connexion' }}</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    
     <ion-content class="ion-padding">
-      <ion-item>
-        <ion-label position="floating">Email</ion-label>
-        <ion-input v-model="email" type="email"></ion-input>
-      </ion-item>
-      
-      <ion-item>
-        <ion-label position="floating">Mot de passe</ion-label>
-        <ion-input v-model="mot_de_passe" type="password"></ion-input>
-      </ion-item>
+      <!-- Logo + accroche -->
+      <div class="marque">
+        <h1>Timeleaf</h1>
+        <p>Achetez et vendez en toute confiance</p>
+      </div>
 
-      <!-- Champ supplémentaire uniquement pour l'inscription (optionnel mais recommandé) -->
-      <ion-item v-if="isRegisterMode">
-        <ion-label position="floating">Pseudo</ion-label>
-        <ion-input v-model="pseudo" type="text"></ion-input>
-        <ion-label position="floating">Confirmer le mot de passe</ion-label>
-        <ion-input v-model="confirm_mot_de_passe" type="password"></ion-input>
-        <ion-label position="floating">Lien Facebook (facultatif)</ion-label>
-        <ion-input v-model="facebookUrl" type="url" placeholder="https://facebook.com/..."></ion-input>
-      </ion-item>
+      <ion-card class="carte-auth">
+        <ion-card-content>
+          <h2>{{ isRegisterMode ? 'Inscription' : 'Connexion' }}</h2>
 
-      <p v-if="error_message" style="color:red ;">{{ error_message }}</p>
+          <ion-input v-model="email" type="email" label="Email"
+            label-placement="floating" fill="outline"></ion-input>
 
-      <!-- Le bouton principal -->
-      <ion-button expand="block" @click="handleSubmit" :disabled="loading">
-          {{ loading ? 'Chargement...' : (isRegisterMode ? "S'inscrire" : 'Se connecter') }}
-      </ion-button>
+          <!-- Champs supplémentaires uniquement pour l'inscription -->
+          <ion-input v-if="isRegisterMode" v-model="pseudo" type="text" label="Pseudo"
+            label-placement="floating" fill="outline"></ion-input>
 
-      <!-- Le bouton pour basculer de mode -->
-      <ion-button expand="block" fill="clear" @click="toggleMode" :disabled="loading">
-          {{ isRegisterMode ? 'Déjà un compte ? Se connecter' : "Pas de compte ? S'inscrire" }}
-      </ion-button>
+          <ion-input v-model="mot_de_passe" type="password" label="Mot de passe"
+            label-placement="floating" fill="outline"></ion-input>
+
+          <template v-if="isRegisterMode">
+            <ion-input v-model="confirm_mot_de_passe" type="password" label="Confirmer le mot de passe"
+              label-placement="floating" fill="outline"></ion-input>
+            <ion-input v-model="facebookUrl" type="url" label="Lien Facebook (facultatif)"
+              label-placement="floating" fill="outline" placeholder="https://facebook.com/..."></ion-input>
+          </template>
+
+          <p v-if="error_message" class="message-erreur">{{ error_message }}</p>
+
+          <!-- Le bouton principal -->
+          <ion-button expand="block" @click="handleSubmit" :disabled="loading">
+            <ion-spinner v-if="loading" name="crescent"></ion-spinner>
+            <span v-else>{{ isRegisterMode ? "S'inscrire" : 'Se connecter' }}</span>
+          </ion-button>
+
+          <!-- Le bouton pour basculer de mode -->
+          <ion-button expand="block" fill="clear" color="secondary" @click="toggleMode" :disabled="loading">
+            {{ isRegisterMode ? 'Déjà un compte ? Se connecter' : "Pas de compte ? S'inscrire" }}
+          </ion-button>
+        </ion-card-content>
+      </ion-card>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
   import {
-    IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
-    IonItem, IonLabel, IonInput, IonButton
+    IonPage, IonContent, IonCard, IonCardContent,
+    IonInput, IonButton, IonSpinner
   } from '@ionic/vue';
   import { authService } from '@/services/auth';
   import { ref } from 'vue';
@@ -144,3 +148,39 @@
     loading.value = false;
   };
 </script>
+<style scoped>
+.marque {
+  text-align: center;
+  margin: 12vh 0 28px;
+}
+
+.marque h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+  letter-spacing: -0.5px;
+}
+
+.marque p {
+  margin: 6px 0 0;
+  color: var(--ion-color-medium);
+}
+
+.carte-auth {
+  border-radius: 16px;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.carte-auth ion-card-content {
+  padding: 24px 20px 12px;
+}
+
+.carte-auth h2 {
+  margin: 0 0 20px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ion-text-color);
+}
+</style>

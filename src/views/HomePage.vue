@@ -1,195 +1,248 @@
 <template>
   <ion-page>
-    <ion-header :translucent="true">
+    <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start">
           <ion-menu-button></ion-menu-button>
         </ion-buttons>
-        <ion-title>{{ titre }}</ion-title>
+        <ion-title>Articles</ion-title>
       </ion-toolbar>
-      <p>{{ user?.email ? user.email : "Pas connecte"}}</p>
+      <ion-toolbar>
+        <ion-searchbar v-model="recherche" placeholder="Rechercher un article" :debounce="250" />
+      </ion-toolbar>
+      <ion-toolbar>
+        <ion-segment v-model="categorieChoisie" scrollable @ion-change="charger">
+          <ion-segment-button value="toutes"><ion-label>Tout</ion-label></ion-segment-button>
+          <ion-segment-button value="favoris"><ion-label>Mes favoris</ion-label></ion-segment-button>
+          <ion-segment-button value="ventes"><ion-label>Mes ventes</ion-label></ion-segment-button>
+          <ion-segment-button v-for="c in categories" :key="c.id" :value="c.id">
+            <ion-label>{{ c.nom }}</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+      </ion-toolbar>
     </ion-header>
-  
-    <ion-content :fullscreen="true" class="ion-padding">
-      <!-- Chargement -->
-      <div v-if="loading" class="centre">
-        <ion-spinner></ion-spinner>
+
+    <ion-content class="ion-padding">
+      <!-- Tirer vers le bas pour recharger -->
+      <ion-refresher slot="fixed" @ion-refresh="rafraichir">
+        <ion-refresher-content />
+      </ion-refresher>
+
+      <p v-if="pseudo" class="bonjour">Bonjour, <strong>{{ pseudo }}</strong></p>
+
+      <div v-if="chargement" class="ion-text-center ion-padding">
+        <ion-spinner />
       </div>
 
-      <!-- Erreur -->
-      <p v-else-if="error_message" class="centre erreur">{{ error_message }}</p>
+      <div v-else-if="erreur" class="ion-padding">
+        <ion-text color="danger"><p>{{ erreur }}</p></ion-text>
+        <ion-button expand="block" @click="charger">Réessayer</ion-button>
+      </div>
 
-      <!-- Liste vide -->
-      <p v-else-if="articlesFiltres.length === 0" class="centre vide">
-        {{ categorieChoisie === 'toutes' ? 'Aucun article pour le moment.' : 'Aucun article dans cette catégorie.' }}
+      <p v-else-if="articlesFiltres.length === 0" class="ion-text-center vide">
+        Aucun article ne correspond.
       </p>
 
-      <!-- Liste des articles (filtrés par catégorie) -->
-      <div v-else>
-          <ion-card v-for="article in articlesFiltres" :key="article.id">
-            <div style="position: relative;">
-              <img v-if="article.imageUrl" :src="article.imageUrl" :alt="article.title" />
-              <ion-button
-                fill="clear"
-                class="btn-fav"
-                :disabled="favLoadingId === article.id"
-                @click.stop.prevent="onToggleFav(article)"
-                aria-label="Favori"
-              >
-                <ion-icon
-                  :icon="favoriteIds.has(article.id) ? heart : heartOutline"
-                  :color="favoriteIds.has(article.id) ? 'danger' : 'medium'"
-                />
-              </ion-button>
-            </div>
-            <ion-card-header>
-              <ion-card-subtitle>{{ formatPrix(article.price) }}</ion-card-subtitle>
-              <ion-card-title>{{ article.title }}</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              <p>{{ article.description }}</p>
-              <p class="vendeur">
-                Vendu par {{ article.sellerName }}
-                <ion-button fill="clear" size="small" @click="goToSeller(article.sellerId)">
-                  Voir le vendeur
-                </ion-button>
-              </p>
-            </ion-card-content>
-          </ion-card>
+      <!-- Grille des articles : clic = page détail -->
+      <div v-else class="grille">
+        <ion-card
+          v-for="article in articlesFiltres"
+          :key="article.id"
+          class="carte"
+          button
+          :router-link="`/tabs/accueil/${article.id}`"
+        >
+          <div class="cadre-image">
+            <img v-if="article.imageUrl" :src="article.imageUrl" :alt="article.title" />
+            <ion-button
+              v-if="categorieChoisie !== 'ventes'"
+              fill="clear"
+              class="btn-fav"
+              :aria-label="favoriteIds.has(article.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+              @click.stop.prevent="toggle(article)"
+            >
+              <ion-icon
+                slot="icon-only"
+                :icon="favoriteIds.has(article.id) ? heart : heartOutline"
+                :color="favoriteIds.has(article.id) ? 'danger' : 'medium'"
+              />
+            </ion-button>
+          </div>
+          <div class="infos">
+            <div class="prix">{{ formatPrix(article.price) }}</div>
+            <div class="titre">{{ article.title }}</div>
+            <div class="vendeur">{{ article.sellerName }}</div>
+          </div>
+        </ion-card>
       </div>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
+import { ref, computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonSpinner,
-  IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
-  IonButtons, IonMenuButton,IonIcon,
-  onIonViewWillEnter,
+  IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonMenuButton,
+  IonSearchbar, IonSegment, IonSegmentButton, IonLabel, IonRefresher, IonRefresherContent,
+  IonSpinner, IonText, IonButton, IonCard, IonIcon,
+  onIonViewWillEnter, type RefresherCustomEvent,
 } from '@ionic/vue';
-import { ref, computed } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { getListingsExcludingUser } from '@/services/listings';
-import { getAllCategorie } from '@/services/categorie';
-import type { Categorie, Listing } from '@/types/vinted';
-import { formatPrix } from '@/Utils/format';
-import { FirebaseAuthentication , User } from '@capacitor-firebase/authentication';
 import { heart, heartOutline } from 'ionicons/icons';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
+
+import { getListingsExcludingUser, getMyListings } from '@/services/listings';
+import { getAllCategorie } from '@/services/categorie';
+import { getUserProfile } from '@/services/users';
 import { useFavorites } from '@/composable/useFavorites';
+import { formatPrix } from '@/Utils/format';
+import type { Categorie, Listing } from '@/types/vinted';
 
 const route = useRoute();
+const { favoriteIds, loadFavorites, toggle } = useFavorites();
 
 const articles = ref<Listing[]>([]);
 const categories = ref<Categorie[]>([]);
-const loading = ref<boolean>(false);
-const error_message = ref<string>('');
-const user = ref<User | null>(null);
-const {favoriteIds, loadFavorites, toggle} = useFavorites();
-const favLoadingId = ref<string | null>(null);
-const router = useRouter();
+const chargement = ref(true);
+const erreur = ref('');
+const recherche = ref('');
+const categorieChoisie = ref('toutes');
+const pseudo = ref('');
 
-const categorieChoisie = computed(() => {
-  const id = route.query.categorie;
-  return typeof id === 'string' && id !== '' ? id : 'toutes';
+// Comme platsFiltres dans Gargote
+const articlesFiltres = computed(() => {
+  const mot = recherche.value.trim().toLowerCase();
+  const choix = categorieChoisie.value;
+  return articles.value.filter((a) =>
+    a.title.toLowerCase().includes(mot) &&
+    (choix !== 'favoris' || favoriteIds.value.has(a.id))
+  );
 });
 
-const articlesFiltres = computed(() =>
-  articles.value.filter((a) =>
-    categorieChoisie.value === 'toutes' || a.categorieId === categorieChoisie.value
-  )
-);
-
-const titre = computed(() =>
-  categories.value.find((c) => c.id === categorieChoisie.value)?.nom ?? 'Articles'
-);
-
-async function chargerArticles(): Promise<void> {
-  loading.value = true;
-  error_message.value = '';
+async function charger() {
+  chargement.value = true;
+  erreur.value = '';
   try {
-    const result = await FirebaseAuthentication.getCurrentUser();
-    user.value = result.user;
-    articles.value = await getListingsExcludingUser();
-    categories.value = await getAllCategorie().catch(() => []);
-    const [current, articlesRes, catsRes] = await Promise.all([
-    FirebaseAuthentication.getCurrentUser(),
-      getListingsExcludingUser(),
-      getAllCategorie().catch(() => []),
-    ]);
-    user.value = current.user;
-    articles.value = articlesRes;
-    categories.value = catsRes;
-    if (current.user?.uid) {
-      await loadFavorites();
+    const choix = categorieChoisie.value;
+    if (choix === 'ventes') {
+      // Mes ventes : mes propres articles
+      articles.value = await getMyListings();
     } else {
-      favoriteIds.value = new Set();
+      // 'toutes' et 'favoris' : tous les articles des autres
+      const tous = await getListingsExcludingUser();
+      // Sinon c'est un id de catégorie : on ne garde que cette catégorie
+      articles.value = choix === 'toutes' || choix === 'favoris'
+        ? tous
+        : tous.filter((a) => a.categorieId === choix);
     }
   } catch (e: any) {
-    error_message.value = e.code ?? e.message ?? 'Erreur inconnue';
-  }
-  finally{
-    loading.value = false;
-  }
-}
-
-function goToSeller(sellerId: string): void {
-  if (user.value?.uid && user.value.uid === sellerId) {
-    router.push('/tabs/profil');
-  } else {
-    router.push(`/tabs/vendeur/${sellerId}`);
-  }
-}
-
-async function onToggleFav(article: Listing): Promise<void> {
-  if (!user.value) return;
-  favLoadingId.value = article.id;
-  try {
-    await toggle(article);
-  } catch (e: any) {
-    error_message.value = e?.code ?? e?.message ?? 'Erreur favoris';
+    erreur.value = e.code ?? e.message ?? 'Impossible de charger les articles.';
   } finally {
-    favLoadingId.value = null;
+    chargement.value = false;
   }
 }
-onIonViewWillEnter(chargerArticles);
 
+async function rafraichir(event: RefresherCustomEvent) {
+  await charger();
+  event.target.complete(); // arrête l'animation du refresher
+}
 
+async function chargerPseudo() {
+  const { user } = await FirebaseAuthentication.getCurrentUser();
+  if (!user) return;
+  const profil = await getUserProfile(user.uid).catch(() => null);
+  pseudo.value = profil?.pseudo || user.displayName || '';
+}
+
+// Le menu ☰ (TabsPage) envoie /tabs/accueil?categorie=... : on sélectionne cette catégorie
+watch(() => route.query.categorie, (id) => {
+  categorieChoisie.value = typeof id === 'string' && id !== '' ? id : 'toutes';
+  charger();
+});
+
+onIonViewWillEnter(async () => {
+  categories.value = await getAllCategorie().catch(() => []);
+  await Promise.all([charger(), loadFavorites(), chargerPseudo()]);
+});
 </script>
 
 <style scoped>
-.centre {
-  text-align: center;
-  margin-top: 40%;
-}
-
-.erreur {
-  color: var(--ion-color-danger);
-}
-
-.vide {
+.bonjour {
+  margin: 0 0 14px;
+  font-size: 16px;
   color: var(--ion-color-medium);
 }
 
+.bonjour strong {
+  color: var(--ion-text-color);
+}
+
+.vide {
+  margin-top: 30%;
+  color: var(--ion-color-medium);
+}
+
+/* Grille 2 colonnes (3 sur tablette) */
+.grille {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .grille {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.carte {
+  overflow: hidden;
+}
+
+.cadre-image {
+  position: relative;
+  aspect-ratio: 1;
+  background: #e2e8f0;
+}
+
+.cadre-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.infos {
+  padding: 10px 12px 12px;
+}
+
+.titre {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ion-text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .vendeur {
-  margin-top: 8px;
+  margin-top: 4px;
   font-size: 13px;
   color: var(--ion-color-medium);
 }
 
-ion-card img {
-  width: 100%;
-  height: 220px;
-  object-fit: cover;
-}
-
 .btn-fav {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  --padding-start: 6px;
-  --padding-end: 6px;
-  background: rgba(255,255,255,0.85);
-  border-radius: 999px;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  --padding-start: 0;
+  --padding-end: 0;
+  --border-radius: 50%;
+  --background: rgba(255, 255, 255, 0.9);
 }
 </style>

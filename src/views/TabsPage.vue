@@ -28,15 +28,15 @@
       <ion-router-outlet></ion-router-outlet>
       <ion-tab-bar slot="bottom">
         <ion-tab-button tab="accueil" href="/tabs/accueil">
-          <ion-icon :icon="home" />
+          <ion-icon :icon="homeOutline" />
           <ion-label>Accueil</ion-label>
         </ion-tab-button>
-        <ion-tab-button tab="publier" href="/tabs/publier">
+        <ion-tab-button tab="publier" href="/tabs/publier" class="onglet-vendre">
           <ion-icon :icon="addCircle" />
           <ion-label>Vendre</ion-label>
         </ion-tab-button>
         <ion-tab-button tab="profil" href="/tabs/profil">
-          <ion-icon :icon="person" />
+          <ion-icon :icon="personOutline" />
           <ion-label>Profil</ion-label>
         </ion-tab-button>
       </ion-tab-bar>
@@ -49,7 +49,7 @@ import {
   IonPage, IonTabs, IonRouterOutlet, IonTabBar, IonTabButton, IonIcon, IonLabel,
   IonMenu, IonMenuToggle, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem,
 } from '@ionic/vue';
-import { home, addCircle, person } from 'ionicons/icons';
+import { homeOutline, addCircle, personOutline } from 'ionicons/icons';
 import { ref, onMounted } from 'vue';
 import { getAllCategorie } from '@/services/categorie';
 import type { Categorie } from '@/types/vinted';
@@ -68,6 +68,12 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* Onglet "Vendre" mis en avant : icône pleine, plus grande, en bleu vif */
+.onglet-vendre ion-icon {
+  font-size: 30px;
+  color: var(--ion-color-secondary);
+}
+
 .erreur {
   color: var(--ion-color-danger);
   padding: 0 16px;
