@@ -63,22 +63,13 @@ import {
 import { heartDislikeOutline } from 'ionicons/icons';
 import { getMyFavorites, removeFavorite } from '@/services/favorites';
 import { formatPrix } from '@/Utils/format';
-import { useRouter } from 'vue-router';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import type { FavoriteItem } from '@/types/vinted';
 
 const loading = ref(true);
 const errorMessage = ref('');
 const favorites = ref<FavoriteItem[]>([]);
-const router = useRouter();
 const currentUid = ref<string | null>(null);
-
-function goToSeller(sellerId: string): void {
-  if (!sellerId) {
-    return;
-  }
-  router.push(currentUid.value === sellerId ? '/tabs/profil' : `/tabs/profil/${sellerId}`);
-}
 
 async function load(): Promise<void> {
   const { user } = await FirebaseAuthentication.getCurrentUser();

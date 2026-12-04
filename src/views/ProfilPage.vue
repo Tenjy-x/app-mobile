@@ -26,7 +26,7 @@
               label-placement="floating"
               type="text"
               placeholder="Votre pseudo"
-            ></ion-input>
+            >Pseudo</ion-input>
           </ion-item>
 
           <ion-item>
@@ -45,6 +45,11 @@
 
         <ion-list>
           <ion-item v-for="contact in contacts" :key="contact.id">
+            <ion-icon
+              slot="start"
+              :icon="iconFor(contact.type)"
+              :style="{ color: colorFor(contact.type) }"
+            />
             <ion-label>
               <h3>{{ contact.label }}</h3>
               <a
@@ -153,7 +158,9 @@ import {
   IonInput,
   IonSelect,
   IonSelectOption,
+  IonIcon,
 } from '@ionic/vue';
+import { callOutline, logoFacebook, logoInstagram } from 'ionicons/icons';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { authService } from '@/services/auth';
 import { getUserProfile, legacyFacebookContact, updateUserProfile } from '@/services/users';
@@ -184,6 +191,18 @@ const typeLabels: Record<ContactType, string> = {
 
 function labelForType(type: ContactType): string {
   return typeLabels[type];
+}
+
+function iconFor(type: ContactType) {
+  if (type === 'facebook') return logoFacebook;
+  if (type === 'instagram') return logoInstagram;
+  return callOutline;
+}
+
+function colorFor(type: ContactType): string {
+  if (type === 'facebook') return '#1877F2';
+  if (type === 'instagram') return '#E4405F';
+  return 'var(--ion-color-primary)';
 }
 
 function placeholderForType(type: ContactType): string {
