@@ -21,6 +21,13 @@
           </ion-menu-toggle>
         </ion-list>
         <p v-if="error_message" class="erreur">{{ error_message }}</p>
+
+        <div class="menu-deconnexion">
+          <ion-button expand="block" fill="outline" color="danger" @click="handleLogout">
+            <ion-icon slot="start" :icon="logOutOutline" />
+            Se déconnecter
+          </ion-button>
+        </div>
       </ion-content>
     </ion-menu>
 
@@ -47,15 +54,23 @@
 <script setup lang="ts">
 import {
   IonPage, IonTabs, IonRouterOutlet, IonTabBar, IonTabButton, IonIcon, IonLabel,
-  IonMenu, IonMenuToggle, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem,
+  IonMenu, IonMenuToggle, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonButton,
 } from '@ionic/vue';
-import { homeOutline, addCircle, personOutline } from 'ionicons/icons';
+import { homeOutline, addCircle, personOutline, logOutOutline } from 'ionicons/icons';
 import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { getAllCategorie } from '@/services/categorie';
+import { authService } from '@/services/auth';
 import type { Categorie } from '@/types/vinted';
 
+const router = useRouter();
 const categories = ref<Categorie[]>([]);
 const error_message = ref<string>('');
+
+async function handleLogout(): Promise<void> {
+  await authService.logout();
+  router.replace('/auth');
+}
 
 // TabsPage reste affichée tant qu'on est dans les onglets : un seul chargement suffit
 onMounted(async () => {
@@ -77,5 +92,10 @@ onMounted(async () => {
 .erreur {
   color: var(--ion-color-danger);
   padding: 0 16px;
+}
+
+.menu-deconnexion {
+  padding: 16px;
+  margin-top: 8px;
 }
 </style>

@@ -6,6 +6,11 @@
           <ion-menu-button></ion-menu-button>
         </ion-buttons>
         <ion-title>Articles</ion-title>
+        <ion-buttons slot="end">
+          <ion-button aria-label="Se déconnecter" @click="handleLogout">
+            <ion-icon slot="icon-only" :icon="logOutOutline" />
+          </ion-button>
+        </ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-searchbar v-model="recherche" placeholder="Rechercher un article" :debounce="250" />
@@ -91,16 +96,17 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonMenuButton,
   IonSearchbar, IonSegment, IonSegmentButton, IonLabel, IonRefresher, IonRefresherContent,
   IonSpinner, IonText, IonButton, IonCard, IonIcon,
   onIonViewWillEnter, alertController, type RefresherCustomEvent,
 } from '@ionic/vue';
-import { heart, heartOutline, trashOutline } from 'ionicons/icons';
+import { heart, heartOutline, trashOutline, logOutOutline } from 'ionicons/icons';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 
+import { authService } from '@/services/auth';
 import { getListingsExcludingUser, getMyListings, deleteListing } from '@/services/listings';
 import { getAllCategorie } from '@/services/categorie';
 import { getUserProfile } from '@/services/users';
@@ -109,6 +115,7 @@ import { formatPrix } from '@/Utils/format';
 import type { Categorie, Listing } from '@/types/vinted';
 
 const route = useRoute();
+const router = useRouter();
 const { favoriteIds, loadFavorites, toggle } = useFavorites();
 
 const articles = ref<Listing[]>([]);
@@ -184,6 +191,11 @@ async function chargerPseudo() {
   if (!user) return;
   const profil = await getUserProfile(user.uid).catch(() => null);
   pseudo.value = profil?.pseudo || user.displayName || '';
+}
+
+async function handleLogout() {
+  await authService.logout();
+  router.replace('/auth');
 }
 
 // Le menu ☰ (TabsPage) envoie /tabs/accueil?categorie=... : on sélectionne cette catégorie
