@@ -1,44 +1,40 @@
-#!/usr/bin/env bash
-set -euo pipefail
+@echo off
+REM Deploiement Windows : build web, sync Capacitor, APK, installation sur le telephone
+REM (version Linux/Mac : deploy.sh)
+setlocal
+cd /d "%~dp0"
 
-cd "$(dirname "$0")"
+REM Capacitor 8 demande Java 21 (le JAVA_HOME de Windows est en Java 17)
+set "JAVA_HOME=%USERPROFILE%\.jdks\jbr-21.0.11"
 
-echo "=== Build web ==="
-npm run build
+echo === Build web ===
+call npm run build || goto :error
 
-echo "=== Sync Capacitor ==="
-npx cap sync android
+echo === Sync Capacitor ===
+call npx cap sync android || goto :error
 
-echo "=== Build APK ==="
-chmod +x android/gradlew
-./android/gradlew -p android assembleDebug
+echo === Build APK ===
+cd android
+call gradlew.bat assembleDebug || goto :error
+cd ..
 
-APK_PATH="$PWD/android/app/build/outputs/apk/debug/app-debug.apk"
-if [[ ! -f "$APK_PATH" ]]; then
-  echo "APK introuvable: $APK_PATH" >&2
-  exit 1
-fi
+set "APK=%~dp0android\app\build\outputs\apk\debug\app-debug.apk"
+if not exist "%APK%" (
+  echo APK introuvable : %APK%
+  goto :error
+)
 
-ADB_BIN="${ADB:-}"
-if [[ -z "$ADB_BIN" ]]; then
-  if command -v adb >/dev/null 2>&1; then
-    ADB_BIN="$(command -v adb)"
-  elif [[ -n "${ANDROID_HOME:-}" && -x "$ANDROID_HOME/platform-tools/adb" ]]; then
-    ADB_BIN="$ANDROID_HOME/platform-tools/adb"
-  elif [[ -n "${ANDROID_SDK_ROOT:-}" && -x "$ANDROID_SDK_ROOT/platform-tools/adb" ]]; then
-    ADB_BIN="$ANDROID_SDK_ROOT/platform-tools/adb"
-  elif [[ -x "$HOME/Android/Sdk/platform-tools/adb" ]]; then
-    ADB_BIN="$HOME/Android/Sdk/platform-tools/adb"
-  else
-    echo "adb introuvable. L'APK est genere: $APK_PATH"
-    echo "Pour installer: installe platform-tools (adb) puis relance ./deploy.sh, ou lance manuellement:"
-    echo "  adb install -r \"$APK_PATH\""
-    echo "Ou definis ADB=/chemin/vers/adb ./deploy.sh"
-    exit 0
-  fi
-fi
+REM adb : dans le PATH, sinon dans le SDK Android par defaut
+set "ADB=adb"
+where adb >nul 2>nul || set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
 
-echo "=== Install sur le telephone ==="
-"$ADB_BIN" install -r "$APK_PATH"
+echo === Installation sur le telephone ===
+"%ADB%" install -r "%APK%" || goto :error
 
-echo "=== Termine ==="
+echo === Termine ===
+exit /b 0
+
+:error
+echo.
+echo *** Erreur pendant le deploiement ***
+exit /b 1
