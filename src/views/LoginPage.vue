@@ -3,7 +3,7 @@
     <ion-content class="ion-padding">
       <!-- Logo + accroche -->
       <div class="marque">
-        <h1>Timeleaf</h1>
+        <h1 class="logo">HT</h1>
         <p>Achetez et vendez en toute confiance</p>
       </div>
 
@@ -154,12 +154,20 @@
   margin: 12vh 0 28px;
 }
 
-.marque h1 {
+.marque .logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
   margin: 0;
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--ion-color-primary);
-  letter-spacing: -0.5px;
+  border-radius: 22px;
+  background: var(--ion-color-primary);
+  color: #ffffff;
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.32);
 }
 
 .marque p {
