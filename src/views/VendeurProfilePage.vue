@@ -25,18 +25,36 @@
             </ion-label>
           </ion-item>
 
-          <ion-item v-if="profile.facebookUrl">
+          <ion-item v-for="contact in contacts" :key="contact.id">
+            <ion-icon
+              slot="start"
+              :icon="iconFor(contact.type)"
+              :style="{ color: colorFor(contact.type) }"
+            />
             <ion-label>
-              <h2>Facebook</h2>
-              <a :href="profile.facebookUrl" target="_blank" rel="noopener noreferrer">
-                {{ profile.facebookUrl }}
+              <h2>{{ contact.label || labelForType(contact.type) }}</h2>
+              <a
+                v-if="contact.type === 'phone'"
+                :href="'tel:' + contact.value"
+                class="lien-contact"
+              >
+                {{ contact.value }}
+              </a>
+              <a
+                v-else
+                :href="contact.value"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="lien-contact"
+              >
+                {{ contact.value }}
               </a>
             </ion-label>
           </ion-item>
 
-          <ion-item v-else>
+          <ion-item v-if="contacts.length === 0">
             <ion-label>
-              <h2>Facebook</h2>
+              <h2>Contacts</h2>
               <p>Non renseigné</p>
             </ion-label>
           </ion-item>
@@ -51,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   IonPage,
@@ -62,19 +80,46 @@ import {
   IonList,
   IonItem,
   IonLabel,
+  IonIcon,
   IonSpinner,
   IonButtons,
   IonBackButton,
 } from '@ionic/vue';
+import { callOutline, logoFacebook, logoInstagram } from 'ionicons/icons';
 import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
 import { db } from '@/firebase';
-import type { ListingDoc, UserProfile } from '@/types/vinted';
+import { legacyFacebookContact } from '@/services/users';
+import type { ContactType, ListingDoc, UserContact, UserProfile } from '@/types/vinted';
 
 const route = useRoute();
 const loading = ref(true);
 const errorMessage = ref('');
-const profile = ref<Pick<UserProfile, 'pseudo' | 'facebookUrl'> | null>(null);
+const profile = ref<(Pick<UserProfile, 'pseudo'> & { contacts: UserContact[] }) | null>(null);
 const profileFromListingOnly = ref(false);
+
+const contacts = computed<UserContact[]>(() => profile.value?.contacts ?? []);
+
+const typeLabels: Record<ContactType, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  phone: 'Téléphone',
+};
+
+function labelForType(type: ContactType): string {
+  return typeLabels[type];
+}
+
+function iconFor(type: ContactType) {
+  if (type === 'facebook') return logoFacebook;
+  if (type === 'instagram') return logoInstagram;
+  return callOutline;
+}
+
+function colorFor(type: ContactType): string {
+  if (type === 'facebook') return '#1877F2';
+  if (type === 'instagram') return '#E4405F';
+  return 'var(--ion-color-primary)';
+}
 
 onMounted(async () => {
   const sellerId = route.params.sellerId;
@@ -90,7 +135,7 @@ onMounted(async () => {
       const data = snap.data() as UserProfile;
       profile.value = {
         pseudo: data.pseudo ?? '',
-        facebookUrl: data.facebookUrl ?? null,
+        contacts: data.contacts?.length ? data.contacts : legacyFacebookContact(data),
       };
       profileFromListingOnly.value = false;
       return;
@@ -106,7 +151,7 @@ onMounted(async () => {
       const d = listingSnap.docs[0].data() as ListingDoc;
       profile.value = {
         pseudo: d.sellerName || 'Non renseigné',
-        facebookUrl: null,
+        contacts: [],
       };
       profileFromListingOnly.value = true;
       return;
@@ -133,5 +178,9 @@ onMounted(async () => {
 .note {
   font-size: 13px;
   color: var(--ion-color-medium);
+}
+
+.lien-contact {
+  word-break: break-all;
 }
 </style>
